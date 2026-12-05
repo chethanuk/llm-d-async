@@ -64,6 +64,10 @@ func TestTierPriorityAdmissionGate_Apply(t *testing.T) {
 		assert.Equal(t, pipeline.ActionDrop, res.Action)
 		assert.NotNil(t, res.Result)
 		assert.Contains(t, res.Result.Payload, `"code": 429`)
+		// No HTTP response was received, so the result must carry an error code.
+		assert.Equal(t, 0, res.Result.StatusCode)
+		assert.Equal(t, api.ErrCodeGateDropped, res.Result.ErrorCode)
+		assert.NotEmpty(t, res.Result.ErrorMessage)
 	})
 
 	t.Run("Saturated - Overflow Async - Refuse", func(t *testing.T) {

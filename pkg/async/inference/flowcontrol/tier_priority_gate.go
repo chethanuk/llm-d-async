@@ -57,12 +57,10 @@ func (g *TierPriorityAdmissionGate) Apply(ctx context.Context, msg *api.Internal
 	}
 
 	if tier == string(api.TierInteractive) && classification == api.ClassificationOverflow {
-		result := &api.ResultMessage{
-			ID:      msg.PublicRequest.ReqID(),
-			Payload: `{"error": "Too Many Requests", "code": 429}`,
-			Routing: msg.InternalRouting,
-		}
-		return pipeline.Drop(result), nil
+		result := api.NewErrorResult(msg.PublicRequest, msg.InternalRouting, api.ErrCodeGateDropped, "Too Many Requests")
+		// Keep the documented 429 payload for consumers that parse it.
+		result.Payload = `{"error": "Too Many Requests", "code": 429}`
+		return pipeline.Drop(&result), nil
 	}
 
 	return pipeline.Refuse(), nil
